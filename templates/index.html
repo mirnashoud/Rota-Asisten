@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Asisten Rota</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" />
+    <style>
+      body {
+        background-color: #0a0c16;
+        color: #ffffff;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        overflow-x: hidden;
+      }
+      .cyber-panel {
+        background: rgba(20, 25, 45, 0.8);
+        border: 2px solid #00bcff;
+        border-radius: 15px;
+        box-shadow: 0 0 15px rgba(0, 188, 255, 0.3);
+        min-height: 380px;
+      }
+      .rota-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 200px;
+      }
+      .eye {
+        width: 35px;
+        height: 35px;
+        background-color: #00f0ff;
+        border-radius: 50%;
+        display: inline-block;
+        margin: 0 20px;
+        box-shadow: 0 0 15px #00f0ff;
+        transition: all 0.3s ease;
+      }
+      .eye.blink { height: 4px; border-radius: 0; margin-top: 15px; }
+      .eye.gembira { border-radius: 50% 50% 0 0; transform: scaleY(0.7); }
+      .eye.sedih { border-radius: 0 0 50% 50%; transform: scaleY(0.7); }
+      .eye.kesal { transform: rotate(15deg) scaleX(1.2); border-radius: 10px; }
+
+      .mouth {
+        width: 45px;
+        height: 6px;
+        background-color: #00f0ff;
+        margin-top: 25px;
+        border-radius: 3px;
+        box-shadow: 0 0 10px #00f0ff;
+        transition: all 0.1s ease;
+      }
+      .mouth.talking { animation: speak 0.3s infinite alternate; }
+      @keyframes speak {
+        0% { height: 6px; }
+        100% { height: 25px; border-radius: 50%; }
+      }
+      .speech-box {
+        background: rgba(10, 35, 60, 0.6);
+        border-left: 4px solid #00ff96;
+        padding: 15px;
+        border-radius: 0 12px 12px 0;
+        min-height: 90px;
+        margin-top: 20px;
+        font-size: 1.05rem;
+        color: #00ff96;
+      }
+
+      .unified-input-wrapper {
+        display: flex;
+        align-items: center;
+        background-color: #121829;
+        border: 2px solid #00bcff;
+        border-radius: 30px;
+        padding: 5px 15px;
+        box-shadow: 0 0 15px rgba(0, 188, 255, 0.2);
+        transition: all 0.3s ease;
+      }
+      .unified-input-wrapper:focus-within {
+        border-color: #00ff96;
+        box-shadow: 0 0 20px rgba(0, 255, 150, 0.4);
+      }
+      .unified-input-wrapper input {
+        background: transparent !important;
+        border: none !important;
+        color: #fff !important;
+        padding: 10px 5px;
+        font-size: 1.05rem;
+      }
+      .unified-input-wrapper input:focus {
+        box-shadow: none !important;
+        outline: none !important;
+      }
+
+      .input-icon-btn {
+        background: transparent;
+        border: none;
+        font-size: 1.35rem;
+        padding: 5px 10px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .btn-type-file { color: #00ff96; }
+      .btn-type-file:hover { color: #fff; transform: scale(1.1); }
+      .btn-type-mic { color: #ff007c; }
+      .btn-type-mic:hover { color: #fff; transform: scale(1.1); }
+      .btn-type-mic.listening { animation: pulse-mic-icon 1s infinite alternate; color: #fff; }
+      .btn-type-send { color: #00bcff; }
+      .btn-type-send:hover { color: #fff; transform: scale(1.1); }
+
+      @keyframes pulse-mic-icon {
+        0% { transform: scale(1); text-shadow: 0 0 5px #ff007c; }
+        100% { transform: scale(1.25); text-shadow: 0 0 15px #ff007c, 0 0 25px #ff007c; color: #ff007c; }
+      }
+
+      .preview-box {
+        display: none;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px dashed #00bcff;
+        border-radius: 10px;
+        padding: 10px;
+        margin-top: 10px;
+        position: relative;
+      }
+      .preview-media { max-width: 100%; max-height: 140px; border-radius: 8px; display: block; margin: 0 auto; }
+      .btn-delete-preview {
+        position: absolute; top: 5px; right: 5px; background: rgba(255, 0, 0, 0.8);
+        color: white; border: none; border-radius: 50%; width: 25px; height: 25px; font-size: 0.8rem; cursor: pointer;
+      }
+
+      #voice-activator {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(5, 7, 15, 0.96); z-index: 9999;
+        display: flex; justify-content: center; align-items: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="voice-activator">
+      <div class="text-center p-5 border border-info rounded-3 bg-dark shadow-lg">
+        <h4 class="text-white fw-bold mb-4">ASISTEN ROTA</h4>
+        <button id="start-sys-btn" class="btn btn-lg btn-info px-5 py-3 fw-bold text-dark shadow">AKTIFKAN</button>
+      </div>
+    </div>
+
+    <div class="container py-4 px-md-5">
+      <h2 class="text-center text-info fw-bold mb-4"><i class="bi bi-cpu-fill"></i> ASISTEN ROTA</h2>
+
+      <div class="row justify-content-center">
+        <div class="col-12 col-md-10 col-lg-8">
+          <div class="cyber-panel p-4">
+            <div class="rota-container">
+              <div class="d-flex">
+                <div id="eye-left" class="eye"></div>
+                <div id="eye-right" class="eye"></div>
+              </div>
+              <div id="mouth" class="mouth"></div>
+            </div>
+            <div class="speech-box"><span id="robot-speech-bubble">Menghubungkan...</span></div>
+          </div>
+
+          <div class="mt-3">
+            <div id="preview-container" class="preview-box">
+              <button type="button" class="btn-delete-preview" id="btn-clear-file" title="Hapus file">×</button>
+              <div id="preview-content" class="text-center"></div>
+              <div id="file-info-text" class="text-center small text-info mt-1 fw-bold"></div>
+            </div>
+
+            <div class="unified-input-wrapper mt-2">
+              <input type="file" id="file-input" accept="image/*,video/*,application/pdf,text/plain" style="display: none;" />
+              <button id="upload-btn" class="input-icon-btn btn-type-file" title="Unggah Berkas"><i class="bi bi-paperclip"></i></button>
+              <input type="text" id="user-input" class="form-control" placeholder="Ketik perintah atau klik mikrofon..." />
+              <button id="mic-btn" class="input-icon-btn btn-type-mic" title="Klik untuk Bicara"><i id="mic-icon" class="bi bi-mic-fill"></i></button>
+              <button id="send-btn" class="input-icon-btn btn-type-send" title="Kirim Perintah"><i class="bi bi-send-fill"></i></button>
+            </div>
+            <div id="mic-status" class="text-center text-secondary small mt-2"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+  // =========================================================================
+  // ELEMEN DAN KONTROL UTAMA
+  // =========================================================================
+  const robotSpeechBubble = document.getElementById("robot-speech-bubble");
+  const userInput = document.getElementById("user-input");
+  const sendBtn = document.getElementById("send-btn");
+  const eyeLeft = document.getElementById("eye-left");
+  const eyeRight = document.getElementById("eye-right");
+  const mouth = document.getElementById("mouth");
+  const voiceActivator = document.getElementById("voice-activator");
+  const startSysBtn = document.getElementById("start-sys-btn");
+
+  const fileInput = document.getElementById("file-input");
+  const uploadBtn = document.getElementById("upload-btn");
+  const previewContainer = document.getElementById("preview-container");
+  const previewContent = document.getElementById("preview-content");
+  const fileInfoText = document.getElementById("file-info-text");
+  const btnClearFile = document.getElementById("btn-clear-file");
+
+  const micBtn = document.getElementById("mic-btn");
+  const micIcon = document.getElementById("mic-icon");
+  const micStatus = document.getElementById("mic-status");
+
+  // State Kontrol
+  let isRotaSpeaking = false;
+  let activeFileName = "";
+  let activeFileMime = "";
+  let globalTargetWindow = null;
+  let blinkInterval = null;
+
+  const regexIntentNavigasi = /(youtube|google|buka|nonton|putar|cari|video|stel|pergi|rute|maps|jalan|alamat|lokasi|tempat|ke|otw|lapar|makan|sate|bakso|restoran)/i;
+
+  // =========================================================================
+  // DETEKSI BAHASA & SUARA ADAPTIF
+  // =========================================================================
+  function deteksiBahasaTeks(teks) {
+    if (!teks) return 'id-ID';
+
+    const kataInggris = /\b(hello|hi|good|morning|thank|you|what|search|open|where|how|hungry|food|restaurant|please|yes|no)\b/i;
+    if (kataInggris.test(teks)) {
+      return 'en-US';
+    }
+    return 'id-ID';
+  }
+
+  function cariSuaraTerbaik(langCode) {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices();
+
+    let cocokLang = voices.filter(v => v.lang.toLowerCase().replace('_', '-').startsWith(langCode.substring(0, 2)));
+
+    if (cocokLang.length === 0) return null;
+
+    let terbaik = cocokLang.find(v =>
+      v.name.toLowerCase().includes('natural') ||
+      v.name.toLowerCase().includes('google') ||
+      v.name.toLowerCase().includes('zira') ||
+      v.name.toLowerCase().includes('female')
+    );
+
+    return terbaik || cocokLang[0];
+  }
+
+  // =========================================================================
+  // EFEK SUARA BEEP INSTAN
+  // =========================================================================
+  function mainkanEfekSuara(frekuensi, tipe, durasi) {
+    try {
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const oscillator = audioCtx.createOscillator();
+      const gainNode = audioCtx.createGain();
+
+      oscillator.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+
+      oscillator.type = tipe;
+      oscillator.frequency.value = frekuensi;
+      gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + durasi);
+
+      oscillator.start(audioCtx.currentTime);
+      oscillator.stop(audioCtx.currentTime + durasi);
+    } catch (e) {
+      console.log("Efek suara gagal dimuat:", e);
+    }
+  }
+
+  // =========================================================================
+  // SISTEM SUARA MULTI-BAHASA ADAPTIF
+  // =========================================================================
+  function rotaBicaraLokal(teks, callbackSelesai) {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+
+      const targetLang = deteksiBahasaTeks(teks);
+      const utterance = new SpeechSynthesisUtterance(teks);
+      utterance.lang = targetLang;
+
+      const suaraDipilih = cariSuaraTerbaik(targetLang);
+      if (suaraDipilih) {
+        utterance.voice = suaraDipilih;
+      }
+
+      utterance.pitch = targetLang.startsWith('id') ? 1.1 : 1.0;
+      utterance.rate = 1.05;
+
+      utterance.onstart = () => {
+        isRotaSpeaking = true;
+        if (mouth) mouth.classList.add("talking");
+      };
+
+      utterance.onend = () => {
+        isRotaSpeaking = false;
+        if (mouth) mouth.classList.remove("talking");
+        if (callbackSelesai) callbackSelesai();
+      };
+
+      utterance.onerror = (e) => {
+        console.error("Terjadi masalah suara lokal:", e);
+        isRotaSpeaking = false;
+        if (mouth) mouth.classList.remove("talking");
+        if (callbackSelesai) callbackSelesai();
+      };
+
+      window.speechSynthesis.speak(utterance);
+    } else {
+      if (callbackSelesai) callbackSelesai();
+    }
+  }
+
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.getVoices();
+    if (window.speechSynthesis.onvoiceschanged !== undefined) {
+      window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
+    }
+  }
+
+  // =========================================================================
+  // KONTROL UNGGAH BERKAS
+  // =========================================================================
+  if (uploadBtn) uploadBtn.onclick = () => { fileInput.click(); };
+
+  if (fileInput) {
+    fileInput.onchange = () => {
+      if (fileInput.files.length > 0) {
+        const file = fileInput.files[0];
+        activeFileName = file.name;
+        activeFileMime = file.type;
+        fileInfoText.innerText = `📄 ${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`;
+        previewContent.innerHTML = "";
+        const objectURL = URL.createObjectURL(file);
+
+        if (file.type.startsWith("image/")) {
+          previewContent.innerHTML = `<img src="${objectURL}" class="preview-media" />`;
+        } else if (file.type.startsWith("video/")) {
+          previewContent.innerHTML = `<video src="${objectURL}" class="preview-media" controls muted></video>`;
+        } else {
+          previewContent.innerHTML = `<div class="p-3"><i class="bi bi-file-earmark-text" style="font-size: 3rem; color: #00bcff;"></i></div>`;
+        }
+        previewContainer.style.display = "block";
+      } else {
+        resetFileSelection();
+      }
+    };
+  }
+
+  if (btnClearFile) btnClearFile.onclick = () => { resetFileSelection(); };
+
+  function resetFileSelection() {
+    if (fileInput) fileInput.value = "";
+    activeFileName = ""; activeFileMime = "";
+    if (previewContent) previewContent.innerHTML = "";
+    if (fileInfoText) fileInfoText.innerText = "";
+    if (previewContainer) previewContainer.style.display = "none";
+  }
+
+  function dapatkanBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result.split(",")[1]);
+      reader.onerror = error => reject(error);
+    });
+  }
+
+  // =========================================================================
+  // ANIMASI EKSPRESI & KETIK
+  // =========================================================================
+  function jalankanEfekKedipOtomatis() {
+    if (blinkInterval) clearInterval(blinkInterval);
+    blinkInterval = setInterval(() => {
+      if (!isRotaSpeaking && eyeLeft && eyeRight && eyeLeft.className === "eye" && eyeRight.className === "eye") {
+        eyeLeft.classList.add("blink"); eyeRight.classList.add("blink");
+        setTimeout(() => {
+          eyeLeft.classList.remove("blink"); eyeRight.classList.remove("blink");
+        }, 150);
+      }
+    }, 4000);
+  }
+
+  function ketikPesan(elemen, teks) {
+    if (!elemen) return;
+    elemen.innerHTML = "";
+    let words = teks.split(" ");
+    let i = 0;
+    function berekspresi() {
+      if (i < words.length) {
+        elemen.innerHTML += words[i] + " "; i++;
+        setTimeout(berekspresi, 65);
+      }
+    }
+    berekspresi();
+  }
+
+  function ubahEkspresi(teksFull) {
+    if (!eyeLeft || !eyeRight) return;
+    eyeLeft.className = "eye"; eyeRight.className = "eye";
+    if (teksFull.includes("[GEMBIRA]") || teksFull.includes("[SENYUM]")) {
+      eyeLeft.classList.add("gembira"); eyeRight.classList.add("gembira");
+    } else if (teksFull.includes("[SEDIH]")) {
+      eyeLeft.classList.add("sedih"); eyeRight.classList.add("sedih");
+    } else if (teksFull.includes("[KESAL]") || teksFull.includes("[MARAH]")) {
+      eyeLeft.classList.add("kesal"); eyeRight.classList.add("kesal");
+    }
+  }
+
+  function kembalikanEkspresiNormal() {
+    if (!isRotaSpeaking && eyeLeft && eyeRight) {
+      eyeLeft.className = "eye"; eyeRight.className = "eye";
+    }
+  }
+
+  // =========================================================================
+  // LOGIKA SERVER & OPERASI PERAMBAN
+  // =========================================================================
+  async function kirimKeServer(pesan, isFirstBoot = false) {
+    if (!isFirstBoot && robotSpeechBubble) {
+      robotSpeechBubble.innerText = fileInput && fileInput.files.length > 0 ? "Rota memproses berkas..." : "Rota memproses...";
+    }
+
+    let base64Data = "";
+    if (fileInput && fileInput.files.length > 0) {
+      try { base64Data = await dapatkanBase64(fileInput.files[0]); } catch (e) { console.error(e); }
+    }
+
+    const payload = {
+      text: pesan, is_startup: isFirstBoot, file_data: base64Data, file_name: activeFileName, mime_type: activeFileMime
+    };
+
+    fetch("/proses_perintah", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        ubahEkspresi(data.response);
+        let teksBersih = data.response.replace(/\[.*?\]/g, "").trim();
+        ketikPesan(robotSpeechBubble, teksBersih);
+        resetFileSelection();
+
+        const eksekusiNavigasi = () => {
+          kembalikanEkspresiNormal();
+          if (data.cmd) {
+            let targetUrl = "";
+            if (data.cmd === "youtube") {
+              targetUrl = data.query.trim() === "" ? "https://www.youtube.com" : `https://www.youtube.com/results?search_query=${encodeURIComponent(data.query)}`;
+            } else if (data.cmd === "google") {
+              targetUrl = data.query.trim() === "" ? "https://www.google.com" : `https://www.google.com/search?q=${encodeURIComponent(data.query)}`;
+            } else if (data.cmd === "maps") {
+              targetUrl = data.query.trim() === "" ? "https://www.google.com/maps" : `https://www.google.com/maps/search/${encodeURIComponent(data.query)}`;
+            }
+
+            if (targetUrl) {
+              if (globalTargetWindow && !globalTargetWindow.closed) {
+                globalTargetWindow.location.href = targetUrl;
+              } else {
+                window.location.href = targetUrl;
+              }
+            }
+          } else {
+            if (globalTargetWindow && !globalTargetWindow.closed) globalTargetWindow.close();
+          }
+          globalTargetWindow = null;
+        };
+
+        if (data.audio) {
+          isRotaSpeaking = true;
+          let audio = new Audio("data:audio/wav;base64," + data.audio);
+          if (mouth) mouth.classList.add("talking");
+
+          audio.play()
+            .then(() => {
+              setTimeout(eksekusiNavigasi, 1200);
+              audio.onended = () => {
+                if (mouth) mouth.classList.remove("talking");
+                isRotaSpeaking = false; kembalikanEkspresiNormal();
+              };
+            })
+            .catch(e => {
+              rotaBicaraLokal(teksBersih, eksekusiNavigasi);
+            });
+        } else {
+          rotaBicaraLokal(teksBersih, eksekusiNavigasi);
+        }
+      })
+      .catch((err) => {
+          console.error(err);
+          if (globalTargetWindow && !globalTargetWindow.closed) globalTargetWindow.close();
+          globalTargetWindow = null;
+          if (robotSpeechBubble) robotSpeechBubble.innerText = "Koneksi terputus. [SEDIH]";
+          ubahEkspresi("[SEDIH]");
+          isRotaSpeaking = false;
+          if (mouth) mouth.classList.remove("talking");
+      });
+  }
+
+  function pemicuKirimPesan() {
+    let nilaiInput = userInput.value.trim();
+    if (nilaiInput || (fileInput && fileInput.files.length > 0)) {
+
+      if (nilaiInput.match(regexIntentNavigasi)) {
+        globalTargetWindow = window.open("", "_blank");
+      }
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+      }
+
+      kirimKeServer(nilaiInput);
+      userInput.value = "";
+    }
+  }
+
+  if (sendBtn) sendBtn.onclick = () => { pemicuKirimPesan(); };
+  if (userInput) {
+    userInput.addEventListener("keypress", (e) => { if (e.key === "Enter") pemicuKirimPesan(); });
+  }
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SpeechRecognition && micBtn) {
+    const recognition = new SpeechRecognition();
+    recognition.lang = "id-ID";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    micBtn.onclick = () => {
+      if (!isRotaSpeaking) {
+        if (micBtn.classList.contains("listening")) {
+          recognition.stop();
+        } else {
+          mainkanEfekSuara(587.33, "sine", 0.15);
+
+          if ('speechSynthesis' in window) {
+            window.speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+          }
+
+          recognition.start();
+        }
+      }
+    };
+
+    recognition.onstart = () => {
+      micBtn.classList.add("listening");
+      if (micIcon) micIcon.className = "bi bi-mic-mute-fill";
+      if (micStatus) {
+        micStatus.innerText = "Rota mendengarkan... Silakan bicara.";
+        micStatus.className = "text-center text-danger small mt-2 fw-bold";
+      }
+    };
+
+    recognition.onspeechend = () => { recognition.stop(); };
+    recognition.onend = () => {
+      if (micBtn) micBtn.classList.remove("listening");
+      if (micIcon) micIcon.className = "bi bi-mic-fill";
+      if (micStatus) micStatus.innerText = "";
+    };
+
+    recognition.onresult = (event) => {
+      let hasilSuara = event.results[0][0].transcript;
+      userInput.value = hasilSuara;
+      mainkanEfekSuara(880, "sine", 0.1);
+
+      if (hasilSuara.match(regexIntentNavigasi)) {
+        globalTargetWindow = window.open("", "_blank");
+      }
+
+      kirimKeServer(hasilSuara);
+      userInput.value = "";
+    };
+
+    recognition.onerror = (e) => {
+      console.error(e);
+      if (globalTargetWindow && !globalTargetWindow.closed) globalTargetWindow.close();
+      globalTargetWindow = null;
+    };
+  }
+
+  if (startSysBtn) {
+    startSysBtn.onclick = () => {
+      if (voiceActivator) voiceActivator.style.display = "none";
+      jalankanEfekKedipOtomatis();
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+      }
+
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        navigator.mediaDevices.getUserMedia({ audio: true })
+          .then((stream) => {
+            stream.getTracks().forEach(track => track.stop());
+            kirimKeServer("", true);
+          })
+          .catch(() => { kirimKeServer("", true); });
+      } else {
+        kirimKeServer("", true);
+      }
+    };
+  }
+</script>
+</body>
+</html>
