@@ -5,13 +5,11 @@ import re
 from google import genai
 from google.genai import types
 
-app = Flask(__name__)
-
 @app.route('/cek-versi')
 def cek_versi():
     return jsonify({
-        'status': 'ROTA TERBARU AKTIF',
-        'versi': 'TEXT-ONLY-2026-12-06'
+        'status': 'ok',
+        'version': '1.0.0'
     })
 
 app.secret_key = (
