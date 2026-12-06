@@ -7,6 +7,13 @@ from google.genai import types
 
 app = Flask(__name__)
 
+@app.route('/cek-versi')
+def cek_versi():
+    return jsonify({
+        'status': 'ROTA TERBARU AKTIF',
+        'versi': 'TEXT-ONLY-2026-12-06'
+    })
+
 app.secret_key = (
     os.environ.get("FLASK_SECRET_KEY")
     or os.urandom(32)
