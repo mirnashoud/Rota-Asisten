@@ -5,6 +5,10 @@ import re
 from google import genai
 from google.genai import types
 
+# Inisialisasi Flask harus berada di level modul agar Enzonic/Gunicorn
+# dapat mendeteksi objek aplikasi bernama `app` saat proses deployment.
+app = Flask(__name__)
+
 @app.route('/cek-versi')
 def cek_versi():
     return jsonify({
